@@ -12,13 +12,19 @@ const COLORS = [
   { name: 'Slate',    hex: '#6f8094' },
 ];
 
+const TEE_COLORS = ['Blackout', 'Midnight', 'Bone', 'Forest', 'Burgundy'];
+const ALL_COLORS = COLORS.map(c => c.name);
+
 const PRODUCTS = {
-  tee:    { name: 'Astrostar Graphic Tee', sku: 'TEE-01',   type: 'T-SHIRT',     img: 'tee' },
-  shorts: { name: 'Astrostar Sweatshorts', sku: 'SHORT-01', type: 'SWEATSHORTS', img: 'shorts' },
-  pants:  { name: 'Astrostar Sweatpants',  sku: 'PANT-01',  type: 'SWEATPANTS',  img: 'pants' },
+  // Tee has front + back photos for each colorway
+  tee:    { name: 'Astrostar Graphic Tee', sku: 'TEE-01',   type: 'T-SHIRT',     img: 'tee',    colors: TEE_COLORS, sides: true },
+  shorts: { name: 'Astrostar Sweatshorts', sku: 'SHORT-01', type: 'SWEATSHORTS', img: 'shorts', colors: ALL_COLORS },
+  pants:  { name: 'Astrostar Sweatpants',  sku: 'PANT-01',  type: 'SWEATPANTS',  img: 'pants',  colors: ALL_COLORS },
 };
 
-const imgFor = (p, color) => `assets/img/${p.img}-${color.toLowerCase()}.jpg`;
+const imgFor = (p, color, side = 'front') =>
+  `assets/img/${p.img}-${color.toLowerCase()}${p.sides ? '-' + side : ''}.jpg`;
+const hexFor = name => COLORS.find(c => c.name === name).hex;
 
 // Render product cards
 document.querySelectorAll('.product-grid').forEach(grid => {
@@ -28,13 +34,14 @@ document.querySelectorAll('.product-grid').forEach(grid => {
     <article class="product-card">
       <button class="product-btn" data-open="${key}" aria-label="View ${p.name}">
         <div class="product-media media-${key}">
-          <img src="${imgFor(p, 'Carbon')}" alt="${p.name} — Carbon" loading="lazy">
+          <img src="${imgFor(p, p.colors[0])}" alt="${p.name} — ${p.colors[0]}" loading="lazy">
+          ${p.sides ? `<img class="back-view" src="${imgFor(p, p.colors[0], 'back')}" alt="" loading="lazy">` : ''}
           <span class="view-details">VIEW DETAILS ↗</span>
         </div>
         <div class="product-info">
           <span class="sku">ASTROSTAR / ${p.sku}</span>
           <span class="product-name">${p.name}</span>
-          <span class="product-meta">10 colors available · Select your color</span>
+          <span class="product-meta">${p.colors.length} colors available · Select your color</span>
         </div>
       </button>
     </article>`;
@@ -48,17 +55,25 @@ const mTitle = document.getElementById('modal-title');
 const mDesc = document.getElementById('modal-desc');
 const mColor = document.getElementById('modal-color');
 const swatches = document.getElementById('swatches');
-let current = null, lastFocus = null;
+let current = null, lastFocus = null, curColor = null, curSide = 'front';
+const sideToggle = document.getElementById('side-toggle');
 
 function setColor(color) {
   const p = PRODUCTS[current];
-  mImg.src = imgFor(p, color);
-  mImg.alt = `${p.name} in ${color}`;
+  curColor = color;
+  mImg.src = imgFor(p, color, curSide);
+  mImg.alt = `${p.name} in ${color}${p.sides ? ` (${curSide})` : ''}`;
   mKicker.textContent = `ASTROSTAR / ${p.type} / ${color.toUpperCase()}`;
   mDesc.textContent = `${color} washed colorway with Astrostar's signature cosmic artwork.`;
   mColor.textContent = color;
   swatches.querySelectorAll('button').forEach(b =>
     b.setAttribute('aria-pressed', b.dataset.color === color));
+}
+
+function setSide(side) {
+  curSide = side;
+  sideToggle.querySelectorAll('button').forEach(b => b.setAttribute('aria-pressed', b.dataset.side === side));
+  setColor(curColor);
 }
 
 function openModal(key) {
@@ -67,11 +82,14 @@ function openModal(key) {
   const p = PRODUCTS[key];
   mTitle.textContent = p.name;
   modal.querySelector('.modal-media').className = `modal-media media-${key}`;
-  swatches.innerHTML = COLORS.map(c => `
-    <button class="swatch" data-color="${c.name}" aria-label="Choose ${c.name}" aria-pressed="false">
-      <span class="dot" style="background:${c.hex}"></span><span class="swatch-name">${c.name}</span>
+  swatches.innerHTML = p.colors.map(name => `
+    <button class="swatch" data-color="${name}" aria-label="Choose ${name}" aria-pressed="false">
+      <span class="dot" style="background:${hexFor(name)}"></span><span class="swatch-name">${name}</span>
     </button>`).join('');
-  setColor('Carbon');
+  sideToggle.hidden = !p.sides;
+  curSide = 'front';
+  sideToggle.querySelectorAll('button').forEach(b => b.setAttribute('aria-pressed', b.dataset.side === 'front'));
+  setColor(p.colors[0]);
   modal.hidden = false;
   document.body.classList.add('no-scroll');
   modal.querySelector('.modal-close').focus();
@@ -87,6 +105,8 @@ document.addEventListener('click', e => {
   const open = e.target.closest('[data-open]');
   if (open) return openModal(open.dataset.open);
   if (e.target.closest('[data-close]')) return closeModal();
+  const sd = e.target.closest('[data-side]');
+  if (sd) return setSide(sd.dataset.side);
   const sw = e.target.closest('.swatch');
   if (sw) setColor(sw.dataset.color);
 });
@@ -94,7 +114,7 @@ document.addEventListener('keydown', e => { if (e.key === 'Escape' && !modal.hid
 
 // Preload all colorway images so switching is instant
 window.addEventListener('load', () => {
-  Object.values(PRODUCTS).forEach(p => COLORS.forEach(c => { new Image().src = imgFor(p, c.name); }));
+  Object.values(PRODUCTS).forEach(p => p.colors.forEach(c => (p.sides ? ['front', 'back'] : ['front']).forEach(sd => { new Image().src = imgFor(p, c, sd); })));
 });
 
 // Mobile menu
