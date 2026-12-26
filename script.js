@@ -1,25 +1,17 @@
 // ASTROSTAR — product data + interactions
 const COLORS = [
-  { name: 'Carbon',   hex: '#2b2a2e' },
-  { name: 'Ash',      hex: '#8a898c' },
   { name: 'Midnight', hex: '#2c3550' },
   { name: 'Bone',     hex: '#e8e2d6' },
   { name: 'Forest',   hex: '#2f3f36' },
   { name: 'Burgundy', hex: '#6e3a44' },
-  { name: 'Stone',    hex: '#948a7d' },
   { name: 'Blackout', hex: '#141416' },
-  { name: 'Violet',   hex: '#6e5a86' },
-  { name: 'Slate',    hex: '#6f8094' },
 ];
 
 const TEE_COLORS = ['Blackout', 'Midnight', 'Bone', 'Forest', 'Burgundy'];
-const ALL_COLORS = COLORS.map(c => c.name);
 
 const PRODUCTS = {
   // Tee has front + back photos for each colorway
   tee:    { name: 'Astrostar Graphic Tee', sku: 'TEE-01',   type: 'T-SHIRT',     img: 'tee',    colors: TEE_COLORS, sides: true },
-  shorts: { name: 'Astrostar Sweatshorts', sku: 'SHORT-01', type: 'SWEATSHORTS', img: 'shorts', colors: ALL_COLORS },
-  pants:  { name: 'Astrostar Sweatpants',  sku: 'PANT-01',  type: 'SWEATPANTS',  img: 'pants',  colors: ALL_COLORS },
 };
 
 const imgFor = (p, color, side = 'front') =>
